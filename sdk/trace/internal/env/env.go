@@ -156,10 +156,11 @@ func SpanEventCount(defaultValue int) int {
 }
 
 // SpanEventAttributeCount returns the environment variable value for the
-// OTEL_EVENT_ATTRIBUTE_COUNT_LIMIT key if it exists, otherwise defaultValue
-// is returned.
+// OTEL_EVENT_ATTRIBUTE_COUNT_LIMIT key if it exists. Otherwise, the
+// environment variable value for OTEL_ATTRIBUTE_COUNT_LIMIT is returned or
+// defaultValue if that is not set.
 func SpanEventAttributeCount(defaultValue int) int {
-	return IntEnvOr(SpanEventAttributeCountKey, defaultValue)
+	return firstInt(defaultValue, SpanEventAttributeCountKey, AttributeCountKey)
 }
 
 // SpanLinkCount returns the environment variable value for the
@@ -170,8 +171,9 @@ func SpanLinkCount(defaultValue int) int {
 }
 
 // SpanLinkAttributeCount returns the environment variable value for the
-// OTEL_LINK_ATTRIBUTE_COUNT_LIMIT key if it exists, otherwise defaultValue is
-// returned.
+// OTEL_LINK_ATTRIBUTE_COUNT_LIMIT key if it exists. Otherwise, the
+// environment variable value for OTEL_ATTRIBUTE_COUNT_LIMIT is returned or
+// defaultValue if that is not set.
 func SpanLinkAttributeCount(defaultValue int) int {
-	return IntEnvOr(SpanLinkAttributeCountKey, defaultValue)
+	return firstInt(defaultValue, SpanLinkAttributeCountKey, AttributeCountKey)
 }

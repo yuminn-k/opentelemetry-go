@@ -65,7 +65,7 @@ func TestEnvParse(t *testing.T) {
 
 		{
 			name: "SpanEventAttributeCount",
-			keys: []string{SpanEventAttributeCountKey},
+			keys: []string{SpanEventAttributeCountKey, AttributeCountKey},
 			f:    SpanEventAttributeCount,
 		},
 
@@ -77,7 +77,7 @@ func TestEnvParse(t *testing.T) {
 
 		{
 			name: "SpanLinkAttributeCount",
-			keys: []string{SpanLinkAttributeCountKey},
+			keys: []string{SpanLinkAttributeCountKey, AttributeCountKey},
 			f:    SpanLinkAttributeCount,
 		},
 	}

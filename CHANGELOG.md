@@ -33,6 +33,8 @@ with further details in the [versioning policy](VERSIONING.md).
 - Do not detect numbers in systemd unit names as container IDs with `WithContainerID` in `go.opentelemetry.io/otel/sdk/resource`. (#9628)
   Previously, on hosts that are not containers, numbers from systemd cgroup paths such as `/user.slice/user-1000.slice/session-2.scope` were reported as `container.id`.
   A hex ID with a prefix or a suffix is now detected only if it is 64 characters long.
+- Use `OTEL_ATTRIBUTE_COUNT_LIMIT` for the span event and span link attribute count limits in `go.opentelemetry.io/otel/sdk/trace` when `OTEL_EVENT_ATTRIBUTE_COUNT_LIMIT` or `OTEL_LINK_ATTRIBUTE_COUNT_LIMIT` is not set. (#XXXX)
+  Previously, `OTEL_ATTRIBUTE_COUNT_LIMIT` applied only to span attributes, and span event and span link attributes used the default limit of 128.
 
 <!-- markdownlint-capture -->
 <!-- markdownlint-disable -->

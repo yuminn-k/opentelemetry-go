@@ -62,6 +62,20 @@ func TestSettingSpanLimits(t *testing.T) {
 			want: envWant(42),
 		},
 		{
+			name: "env-general-attribute-count",
+			env: map[string]string{
+				env.AttributeCountKey:          "5",
+				env.SpanEventAttributeCountKey: "7",
+			},
+			want: func() SpanLimits {
+				lims := NewSpanLimits()
+				lims.AttributeCountLimit = 5
+				lims.AttributePerEventCountLimit = 7
+				lims.AttributePerLinkCountLimit = 5
+				return lims
+			}(),
+		},
+		{
 			name: "opt",
 			opt:  limits(42),
 			want: *limits(42),

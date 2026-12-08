@@ -76,8 +76,10 @@ cannot be parsed as an integer are ignored, and the default is used instead.
 Other values are used as-is; a negative value means no limit.
 The configuration can be overridden by the [WithRawSpanLimits] option.
 
-OTEL_ATTRIBUTE_COUNT_LIMIT (default: "128") - the maximum allowed span
-attribute count, used when OTEL_SPAN_ATTRIBUTE_COUNT_LIMIT is not set. Values
+OTEL_ATTRIBUTE_COUNT_LIMIT (default: "128") - the maximum allowed attribute
+count, used for span, span event and span link attributes when
+OTEL_SPAN_ATTRIBUTE_COUNT_LIMIT, OTEL_EVENT_ATTRIBUTE_COUNT_LIMIT or
+OTEL_LINK_ATTRIBUTE_COUNT_LIMIT, respectively, is not set. Values
 that cannot be parsed as an integer are ignored, and the default is used
 instead. Other values are used as-is; a negative value means no limit.
 The configuration can be overridden by the [WithRawSpanLimits] option.
@@ -90,8 +92,9 @@ The configuration can be overridden by the [WithRawSpanLimits] option.
 
 OTEL_EVENT_ATTRIBUTE_COUNT_LIMIT (default: "128") - the maximum allowed
 attribute count per span event, used by [NewSpanLimits] for the
-AttributePerEventCountLimit field of [SpanLimits]. Values that cannot be parsed
-as an integer are ignored, and the default is used instead. Other values are
+AttributePerEventCountLimit field of [SpanLimits]. If it is not set,
+OTEL_ATTRIBUTE_COUNT_LIMIT is used. Values that cannot be parsed as an integer
+are ignored, and the default is used instead. Other values are
 used as-is; a negative value means no limit.
 The configuration can be overridden by the [WithRawSpanLimits] option.
 
@@ -103,8 +106,9 @@ The configuration can be overridden by the [WithRawSpanLimits] option.
 
 OTEL_LINK_ATTRIBUTE_COUNT_LIMIT (default: "128") - the maximum allowed
 attribute count per span link, used by [NewSpanLimits] for the
-AttributePerLinkCountLimit field of [SpanLimits]. Values that cannot be parsed
-as an integer are ignored, and the default is used instead. Other values are
+AttributePerLinkCountLimit field of [SpanLimits]. If it is not set,
+OTEL_ATTRIBUTE_COUNT_LIMIT is used. Values that cannot be parsed as an integer
+are ignored, and the default is used instead. Other values are
 used as-is; a negative value means no limit.
 The configuration can be overridden by the [WithRawSpanLimits] option.
 */
