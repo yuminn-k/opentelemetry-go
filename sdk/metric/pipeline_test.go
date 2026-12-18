@@ -901,6 +901,40 @@ func TestViewMatchingModeComposableAggregationLastWins(t *testing.T) {
 	assert.True(t, ok, "expected Histogram aggregation to win over preceding Sum aggregation (last-wins)")
 }
 
+func TestViewMatchingModeComposableCardinalityLimitLastWins(t *testing.T) {
+	views := []View{
+		NewView(Instrument{Name: "foo"}, Stream{CardinalityLimit: 2}),
+		NewView(Instrument{Name: "foo"}, Stream{CardinalityLimit: 3}),
+		// A zero CardinalityLimit leaves the limit unspecified.
+		NewView(Instrument{Name: "foo"}, Stream{Description: "desc"}),
+	}
+
+	r := NewManualReader()
+	p := newPipeline(resource.Empty(), r, views, exemplar.AlwaysOffFilter, 0, viewMatchingModeComposable)
+	r.register(p)
+	var vc cache[string, instID]
+	ins := newInserter[int64](p, &vc)
+	got, err := ins.Instrument(
+		Instrument{Name: "foo", Kind: InstrumentKindCounter},
+		nil, false,
+		DefaultAggregationSelector(InstrumentKindCounter),
+	)
+	require.NoError(t, err)
+	require.Len(t, got, 1)
+
+	for i := range 10 {
+		got[0](t.Context(), 1, attribute.NewSet(attribute.Int("key", i)))
+	}
+
+	var data metricdata.ResourceMetrics
+	require.NoError(t, r.Collect(t.Context(), &data))
+	require.Len(t, data.ScopeMetrics, 1)
+	require.Len(t, data.ScopeMetrics[0].Metrics, 1)
+	sum, ok := data.ScopeMetrics[0].Metrics[0].Data.(metricdata.Sum[int64])
+	require.True(t, ok)
+	assert.Len(t, sum.DataPoints, 3, "expected the last non-zero view limit to win")
+}
+
 func TestComposeAttributeFilters(t *testing.T) {
 	t.Run("NilFiltersReturnNil", func(t *testing.T) {
 		composed := composeAttributeFilters([]Stream{

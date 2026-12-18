@@ -39,10 +39,11 @@ func TestNewView(t *testing.T) {
 		v := x.NewView(
 			sdkmetric.Instrument{Name: "req*"},
 			x.Stream{
-				Description: "overridden",
-				Unit:        "1",
-				Aggregation: sdkmetric.AggregationSum{},
-				Enabled:     &enabled,
+				Description:      "overridden",
+				Unit:             "1",
+				Aggregation:      sdkmetric.AggregationSum{},
+				CardinalityLimit: 10,
+				Enabled:          &enabled,
 			},
 		)
 		// Mutating the caller's bool after NewView must not affect the view.
@@ -56,6 +57,7 @@ func TestNewView(t *testing.T) {
 		assert.Equal(t, "overridden", got.Description)
 		assert.Equal(t, "1", got.Unit)
 		assert.Equal(t, sdkmetric.AggregationSum{}, got.Aggregation)
+		assert.Equal(t, 10, got.CardinalityLimit)
 
 		// Mutating the returned Stream.Enabled must not affect subsequent calls.
 		*got.Enabled = false
@@ -793,4 +795,30 @@ func TestOptInWithFinishAndMeterConfigurator(t *testing.T) {
 		})
 		assert.False(t, enabledOptIn.Enabled(t.Context()))
 	})
+}
+
+func TestWithViewCardinalityLimit(t *testing.T) {
+	rdr := sdkmetric.NewManualReader()
+	mp := sdkmetric.NewMeterProvider(
+		sdkmetric.WithReader(rdr),
+		sdkmetric.WithCardinalityLimit(8),
+		x.WithView(x.NewView(
+			sdkmetric.Instrument{Name: "requests"},
+			x.Stream{CardinalityLimit: 3},
+		)),
+	)
+
+	ctr, err := mp.Meter("test").Int64Counter("requests")
+	require.NoError(t, err)
+	for i := range 10 {
+		ctr.Add(t.Context(), 1, metric.WithAttributes(attribute.Int("key", i)))
+	}
+
+	var rm metricdata.ResourceMetrics
+	require.NoError(t, rdr.Collect(t.Context(), &rm))
+	require.Len(t, rm.ScopeMetrics, 1)
+	require.Len(t, rm.ScopeMetrics[0].Metrics, 1)
+	sum, ok := rm.ScopeMetrics[0].Metrics[0].Data.(metricdata.Sum[int64])
+	require.True(t, ok)
+	assert.Len(t, sum.DataPoints, 3)
 }

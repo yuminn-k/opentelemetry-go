@@ -158,6 +158,14 @@ type Stream struct {
 	//
 	// If unspecified, [DefaultExemplarReservoirProviderSelector] is used.
 	ExemplarReservoirProviderSelector ExemplarReservoirProviderSelector
+	// CardinalityLimit is the hard limit on the number of metric datapoints
+	// that can be collected for the stream in a single collect cycle.
+	//
+	// If zero, the cardinality limit of the Reader for the instrument kind is
+	// used (see [WithCardinalityLimitSelector]), and if the Reader does not
+	// define one, the cardinality limit of the MeterProvider is used (see
+	// [WithCardinalityLimit]). A negative value means no limit is applied.
+	CardinalityLimit int
 
 	// enabled controls whether the stream is enabled when configured via
 	// experimental views in go.opentelemetry.io/otel/sdk/metric/x.

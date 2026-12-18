@@ -50,6 +50,11 @@
 // excessive memory usage, increased storage costs, and backend performance issues.
 //
 // By default, the OpenTelemetry Go Metric SDK enforces a cardinality limit of 2000.
+// The limit can be set for the MeterProvider with [WithCardinalityLimit], per
+// instrument kind for a Reader with [WithCardinalityLimitSelector], and per
+// stream with a View setting [Stream.CardinalityLimit]. A View limit takes
+// precedence over the Reader limit, which takes precedence over the
+// MeterProvider limit.
 //
 // New attribute sets are dropped when the cardinality limit is reached. The measurement of
 // these sets are aggregated into

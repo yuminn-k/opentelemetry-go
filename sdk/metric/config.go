@@ -230,7 +230,8 @@ func WithExemplarFilter(filter exemplar.Filter) Option {
 //
 // Setting this to a zero or negative means no limit is applied.
 // This value applies to all instrument kinds, but can be overridden per kind by
-// the reader's cardinality limit selector (see [WithCardinalityLimitSelector]).
+// the reader's cardinality limit selector (see [WithCardinalityLimitSelector])
+// and per stream by a View (see [Stream.CardinalityLimit]).
 func WithCardinalityLimit(limit int) Option {
 	return optionFunc(func(cfg config) config {
 		cfg.cardinalityLimit = limit

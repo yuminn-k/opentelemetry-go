@@ -489,3 +489,146 @@ func TestMeterProviderPerInstrumentCardinalityLimits(t *testing.T) {
 		})
 	}
 }
+
+func TestMeterProviderViewCardinalityLimit(t *testing.T) {
+	const uniqueAttributesCount = 10
+
+	counterLimit := func(limit int) CardinalityLimitSelector {
+		return func(kind InstrumentKind) (int, bool) {
+			if kind == InstrumentKindCounter {
+				return limit, false
+			}
+			return 0, true
+		}
+	}
+
+	tests := []struct {
+		name               string
+		options            []Option
+		readerOptions      []ManualReaderOption
+		view               View
+		wantDataPoints     int
+		wantOverflowPoints int
+	}{
+		{
+			name:               "view limit overrides default limit",
+			view:               NewView(Instrument{Name: "metric"}, Stream{CardinalityLimit: 5}),
+			wantDataPoints:     5,
+			wantOverflowPoints: 1,
+		},
+		{
+			name:               "view limit overrides provider limit",
+			options:            []Option{WithCardinalityLimit(8)},
+			view:               NewView(Instrument{Name: "metric"}, Stream{CardinalityLimit: 2}),
+			wantDataPoints:     2,
+			wantOverflowPoints: 1,
+		},
+		{
+			name:               "view limit overrides reader limit",
+			options:            []Option{WithCardinalityLimit(8)},
+			readerOptions:      []ManualReaderOption{WithCardinalityLimitSelector(counterLimit(3))},
+			view:               NewView(Instrument{Name: "metric"}, Stream{CardinalityLimit: 4}),
+			wantDataPoints:     4,
+			wantOverflowPoints: 1,
+		},
+		{
+			name:               "negative view limit means no limit",
+			options:            []Option{WithCardinalityLimit(2)},
+			readerOptions:      []ManualReaderOption{WithCardinalityLimitSelector(counterLimit(3))},
+			view:               NewView(Instrument{Name: "metric"}, Stream{CardinalityLimit: -1}),
+			wantDataPoints:     uniqueAttributesCount,
+			wantOverflowPoints: 0,
+		},
+		{
+			name:               "zero view limit uses reader limit",
+			options:            []Option{WithCardinalityLimit(8)},
+			readerOptions:      []ManualReaderOption{WithCardinalityLimitSelector(counterLimit(3))},
+			view:               NewView(Instrument{Name: "metric"}, Stream{Description: "desc"}),
+			wantDataPoints:     3,
+			wantOverflowPoints: 1,
+		},
+		{
+			name:               "zero view limit uses provider limit",
+			options:            []Option{WithCardinalityLimit(6)},
+			view:               NewView(Instrument{Name: "metric"}, Stream{Description: "desc"}),
+			wantDataPoints:     6,
+			wantOverflowPoints: 1,
+		},
+		{
+			name:               "view limit does not apply to other instruments",
+			options:            []Option{WithCardinalityLimit(6)},
+			view:               NewView(Instrument{Name: "other"}, Stream{CardinalityLimit: 2}),
+			wantDataPoints:     6,
+			wantOverflowPoints: 1,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			reader := NewManualReader(tt.readerOptions...)
+			opts := append(tt.options, WithReader(reader), WithView(tt.view))
+			mp := NewMeterProvider(opts...)
+
+			counter, err := mp.Meter("test-meter").Int64Counter("metric")
+			require.NoError(t, err)
+			for i := range uniqueAttributesCount {
+				counter.Add(t.Context(), 1, api.WithAttributes(attribute.Int("key", i)))
+			}
+
+			var rm metricdata.ResourceMetrics
+			require.NoError(t, reader.Collect(t.Context(), &rm))
+			require.Len(t, rm.ScopeMetrics, 1)
+			require.Len(t, rm.ScopeMetrics[0].Metrics, 1)
+
+			sum, ok := rm.ScopeMetrics[0].Metrics[0].Data.(metricdata.Sum[int64])
+			require.True(t, ok, "expected metricdata.Sum[int64]")
+			assert.Len(t, sum.DataPoints, tt.wantDataPoints)
+
+			overflow := attribute.NewSet(attribute.Bool("otel.metric.overflow", true))
+			var overflowPoints int
+			for _, dp := range sum.DataPoints {
+				if dp.Attributes.Equals(&overflow) {
+					overflowPoints++
+				}
+			}
+			assert.Equal(t, tt.wantOverflowPoints, overflowPoints)
+		})
+	}
+}
+
+func TestMeterProviderViewCardinalityLimitPerStream(t *testing.T) {
+	const uniqueAttributesCount = 10
+
+	reader := NewManualReader()
+	mp := NewMeterProvider(
+		WithReader(reader),
+		WithCardinalityLimit(8),
+		WithView(
+			NewView(Instrument{Name: "metric"}, Stream{Name: "limited", CardinalityLimit: 3}),
+			NewView(Instrument{Name: "metric"}, Stream{Name: "unlimited", CardinalityLimit: -1}),
+			NewView(Instrument{Name: "metric"}, Stream{Name: "fallback"}),
+		),
+	)
+
+	counter, err := mp.Meter("test-meter").Int64Counter("metric")
+	require.NoError(t, err)
+	for i := range uniqueAttributesCount {
+		counter.Add(t.Context(), 1, api.WithAttributes(attribute.Int("key", i)))
+	}
+
+	var rm metricdata.ResourceMetrics
+	require.NoError(t, reader.Collect(t.Context(), &rm))
+	require.Len(t, rm.ScopeMetrics, 1)
+
+	got := make(map[string]int)
+	for _, m := range rm.ScopeMetrics[0].Metrics {
+		sum, ok := m.Data.(metricdata.Sum[int64])
+		require.True(t, ok, "expected metricdata.Sum[int64] for %s", m.Name)
+		got[m.Name] = len(sum.DataPoints)
+	}
+	assert.Equal(t, map[string]int{
+		"limited":   3,
+		"unlimited": uniqueAttributesCount,
+		"fallback":  8,
+	}, got)
+}

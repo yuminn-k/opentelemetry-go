@@ -392,19 +392,33 @@ func TestNewViewReplace(t *testing.T) {
 			},
 		},
 		{
+			name: "CardinalityLimit",
+			mask: Stream{CardinalityLimit: 10},
+			want: func(i Instrument) Stream {
+				return Stream{
+					Name:             i.Name,
+					Description:      i.Description,
+					Unit:             i.Unit,
+					CardinalityLimit: 10,
+				}
+			},
+		},
+		{
 			name: "Complete",
 			mask: Stream{
-				Name:        alt,
-				Description: alt,
-				Unit:        "1",
-				Aggregation: AggregationLastValue{},
+				Name:             alt,
+				Description:      alt,
+				Unit:             "1",
+				Aggregation:      AggregationLastValue{},
+				CardinalityLimit: 10,
 			},
 			want: func(Instrument) Stream {
 				return Stream{
-					Name:        alt,
-					Description: alt,
-					Unit:        "1",
-					Aggregation: AggregationLastValue{},
+					Name:             alt,
+					Description:      alt,
+					Unit:             "1",
+					Aggregation:      AggregationLastValue{},
+					CardinalityLimit: 10,
 				}
 			},
 		},

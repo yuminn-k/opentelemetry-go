@@ -18,6 +18,8 @@ with further details in the [versioning policy](VERSIONING.md).
 ### Added
 
 - Add `DefaultCardinalityLimit` in `go.opentelemetry.io/otel/sdk/metric`. (#9856)
+- Add `CardinalityLimit` to `Stream` in `go.opentelemetry.io/otel/sdk/metric` and `go.opentelemetry.io/otel/sdk/metric/x` to set the cardinality limit of a metric stream with a View.
+  A View limit takes precedence over the limit of the Reader and the MeterProvider. (#XXXX)
 - Add experimental `WithBinding` support for `Int64Counter`, `Float64Counter`, `Int64UpDownCounter`, and `Float64UpDownCounter` Sum aggregation in `go.opentelemetry.io/otel/sdk/metric/x`. (#9590)
 - Add the `go.opentelemetry.io/otel/auto/sdk` package to the `go.opentelemetry.io/otel` module.
   It is moved from the `go.opentelemetry.io/auto/sdk` module, which the default global tracer no longer depends on.
