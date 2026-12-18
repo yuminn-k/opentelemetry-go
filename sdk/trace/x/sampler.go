@@ -5,11 +5,8 @@
 package x
 
 import (
-	"encoding/binary"
 	"fmt"
 	"math"
-	"strconv"
-	"strings"
 	"sync"
 
 	"go.opentelemetry.io/otel"
@@ -49,19 +46,7 @@ func (ps *probabilitySampler) ShouldSample(p sdktrace.SamplingParameters) sdktra
 
 	existingOtts := state.Get("ot")
 
-	var randomness uint64
-	var hasRandomness bool
-	if existingOtts != "" {
-		randomness, hasRandomness = tracestateRandomness(existingOtts)
-	}
-
-	// When there is no explicit randomness, we use the trace ID. Trace ID is presumed to be random
-	// even without the random flag set.
-	if !hasRandomness {
-		randomness = binary.BigEndian.Uint64(p.TraceID[8:16]) & randomnessMask
-	}
-
-	if ps.threshold > randomness {
+	if ps.threshold > traceRandomness(existingOtts, p.TraceID) {
 		return sdktrace.SamplingResult{
 			Decision:   sdktrace.Drop,
 			Tracestate: state,
@@ -104,11 +89,6 @@ func (ps *probabilitySampler) Description() string {
 //
 //nolint:revive // revive complains about stutter of `x.ProbabilitySampler`
 func ProbabilitySampler(probability float64) sdktrace.Sampler {
-	const (
-		maxp  = 14
-		defp  = defaultSamplingPrecision
-		hbits = 4
-	)
 	if probability >= 1.0 {
 		return &probabilitySampler{
 			threshold:   0,
@@ -120,6 +100,22 @@ func ProbabilitySampler(probability float64) sdktrace.Sampler {
 		return sdktrace.NeverSample()
 	}
 
+	threshold := probabilityToThreshold(probability)
+	return &probabilitySampler{
+		threshold:   threshold,
+		thkv:        "th:" + encodeThreshold(threshold),
+		description: fmt.Sprintf("ProbabilitySampler{%g}", probability),
+	}
+}
+
+// probabilityToThreshold returns the rejection threshold for a probability in
+// [2^-56, 1), rounded to the precision used when it is encoded.
+func probabilityToThreshold(probability float64) uint64 {
+	const (
+		maxp  = 14
+		defp  = defaultSamplingPrecision
+		hbits = 4
+	)
 	_, expF := math.Frexp(probability)
 	_, expR := math.Frexp(1 - probability)
 	precision := min(maxp, max(defp+expF/-hbits, defp+expR/-hbits))
@@ -133,11 +129,5 @@ func ProbabilitySampler(probability float64) sdktrace.Sampler {
 		threshold >>= shift
 		threshold <<= shift
 	}
-
-	tvalue := strings.TrimRight(strconv.FormatUint(maxAdjustedCount+threshold, 16)[1:], "0")
-	return &probabilitySampler{
-		threshold:   threshold,
-		thkv:        "th:" + tvalue,
-		description: fmt.Sprintf("ProbabilitySampler{%g}", probability),
-	}
+	return threshold
 }

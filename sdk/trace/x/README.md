@@ -11,6 +11,7 @@ See the [Compatibility and Stability](#compatibility-and-stability) section for 
 ## Features
 
 - [ProbabilitySampler](#probabilitysampler)
+- [Composable samplers](#composable-samplers)
 
 ### ProbabilitySampler
 
@@ -29,6 +30,29 @@ import (
 tp := sdktrace.NewTracerProvider(
 	sdktrace.WithSampler(
 		sdktrace.ParentBased(x.ProbabilitySampler(0.5)),
+	),
+)
+```
+
+### Composable samplers
+
+`CompositeSampler` builds a sampler from a `ComposableSampler`, following the [OpenTelemetry specification's CompositeSampler](https://opentelemetry.io/docs/specs/otel/trace/sdk/#compositesampler).
+A `ComposableSampler` returns a `SamplingIntent` (a rejection threshold and whether it gives a reliable adjusted count) instead of a final decision.
+`CompositeSampler` compares the threshold with the trace randomness (the `rv` sub-key of the `ot` tracestate entry, or the least significant 56 bits of the trace ID) and records the threshold of sampled spans in the `th` sub-key.
+
+The built-in `ComposableAlwaysOn`, `ComposableAlwaysOff` and `ComposableProbability` samplers are available.
+
+#### Usage
+
+```go
+import (
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/sdk/trace/x"
+)
+
+tp := sdktrace.NewTracerProvider(
+	sdktrace.WithSampler(
+		sdktrace.ParentBased(x.CompositeSampler(x.ComposableProbability(0.5))),
 	),
 )
 ```
